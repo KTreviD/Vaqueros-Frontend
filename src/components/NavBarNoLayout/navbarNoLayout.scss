@@ -1,0 +1,86 @@
+.vr-navbar {
+  --vr-gold: #d5aa54;
+
+  padding: 22px 0;
+  transition: all 0.3s ease;
+  background: transparent;
+
+  .vr-btn-gold {
+    background: var(--vr-gold);
+    color: #111;
+    border: 1px solid var(--vr-gold);
+    border-radius: 3px;
+    padding: 12px 22px;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 0.7px;
+
+    &:hover {
+      background: var(--vr-gold-light);
+      border-color: var(--vr-gold-light);
+      color: #111;
+    }
+  }
+
+  .vr-btn-outline {
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    color: white;
+    border-radius: 3px;
+    padding: 10px 20px;
+    font-weight: 700;
+    font-size: 12px;
+
+    &:hover {
+      border-color: var(--vr-gold);
+      color: var(--vr-gold);
+    }
+  }
+
+  .navbar-nav .nav-link {
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    transition: color 0.2s;
+
+    &:hover {
+      color: var(--vr-gold);
+    }
+  }
+
+  &.is-sticky {
+    padding: 12px 0;
+    background: rgba(16, 16, 16, 0.97);
+    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(12px);
+  }
+
+  .vr-brand {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+    color: white;
+
+    strong {
+      font-size: 19px;
+      letter-spacing: 1.5px;
+    }
+
+    span {
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: var(--vr-gold);
+    }
+  }
+
+  @media (max-width: 991px) {
+    .vr-navbar {
+      background: #101010;
+    }
+
+    .vr-navbar .navbar-collapse {
+      padding: 20px 0;
+    }
+  }
+}

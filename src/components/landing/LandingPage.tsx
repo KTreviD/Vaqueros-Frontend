@@ -12,6 +12,7 @@ import "./landing.scss";
 import "swiper/css";
 import "swiper/css/pagination";
 import { useGetMatchesLandingQuery } from "src/slices/api/apiSlice";
+import NavbarNoLayout from "../NavBarNoLayout/NavBarNoLayout";
 
 const sponsorships = [
   {
@@ -40,11 +41,16 @@ const LandingPage = (user: any) => {
   const [isNavbarShrunk, setIsNavbarShrunk] = useState(false);
   const { data, isLoading, error } = useGetMatchesLandingQuery();
 
+  const [countdown, setCountdown] = useState({
+    days: "00",
+    hours: "00",
+    minutes: "00",
+    seconds: "00",
+  });
+
   const next = data?.next;
   const last = data?.last;
-
   console.log({ next, last });
-
   useEffect(() => {
     const handleScroll = () => {
       setIsNavbarShrunk(window.scrollY >= 50);
@@ -55,89 +61,45 @@ const LandingPage = (user: any) => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  useEffect(() => {
+    if (!next?.date) return;
+
+    const updateCountdown = () => {
+      // Se asume que next.date contiene una fecha reconocible por Date.
+      const [day, month, year] = next.date.split("/").map(Number);
+
+      const target = new Date(year, month - 1, day).getTime();
+      const difference = target - Date.now();
+
+      if (difference <= 0) {
+        setCountdown({
+          days: "00",
+          hours: "00",
+          minutes: "00",
+          seconds: "00",
+        });
+        return;
+      }
+
+      setCountdown({
+        days: String(Math.floor(difference / 86400000)).padStart(2, "0"),
+        hours: String(Math.floor((difference / 3600000) % 24)).padStart(2, "0"),
+        minutes: String(Math.floor((difference / 60000) % 60)).padStart(2, "0"),
+        seconds: String(Math.floor((difference / 1000) % 60)).padStart(2, "0"),
+      });
+    };
+
+    updateCountdown();
+
+    const interval = window.setInterval(updateCountdown, 1000);
+
+    return () => window.clearInterval(interval);
+  }, [next?.date]);
+
   return (
     <main className="vaqueros-landing">
       {/* NAVBAR */}
-      <nav
-        className={`navbar navbar-expand-lg fixed-top vr-navbar ${
-          isNavbarShrunk ? "is-sticky" : ""
-        }`}
-      >
-        <div className="container">
-          <Link
-            href="/"
-            className="navbar-brand d-flex align-items-center gap-2"
-          >
-            <Image
-              src="/images/vaqueros-logo.png"
-              alt="Vaqueros Reynosa"
-              width={48}
-              height={48}
-            />
-            <div className="vr-brand">
-              <strong>VAQUEROS</strong>
-              <span>REYNOSA FC</span>
-            </div>
-          </Link>
-
-          <button
-            className="navbar-toggler text-white"
-            type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#vrNavbar"
-            aria-controls="vrNavbar"
-            aria-expanded="false"
-            aria-label="Abrir menú"
-          >
-            <i className="ri-menu-line fs-24" />
-          </button>
-
-          <div className="collapse navbar-collapse" id="vrNavbar">
-            <ul className="navbar-nav mx-auto gap-lg-3">
-              <li className="nav-item">
-                <Link href="#inicio" className="nav-link">
-                  Inicio
-                </Link>
-              </li>
-              <li className="nav-item">
-                <Link href="#club" className="nav-link">
-                  El club
-                </Link>
-              </li>
-              <li className="nav-item">
-                <Link href="#partidos" className="nav-link">
-                  Partidos
-                </Link>
-              </li>
-              <li className="nav-item">
-                <Link href="#aficion" className="nav-link">
-                  Afición
-                </Link>
-              </li>
-              <li className="nav-item">
-                <Link href="#patrocinios" className="nav-link">
-                  Patrocinios
-                </Link>
-              </li>
-            </ul>
-
-            <div className="d-flex gap-2 mt-3 mt-lg-0">
-              {user ? (
-                <Link href="/admin/users" className="btn vr-btn-outline">
-                  Admin
-                </Link>
-              ) : (
-                <Link href="/auth/login" className="btn vr-btn-outline">
-                  Iniciar sesión
-                </Link>
-              )}
-              <Link href="/boletos" className="btn vr-btn-gold">
-                Comprar boletos
-              </Link>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <NavbarNoLayout user={user} />
 
       {/* HERO */}
       <section className="vr-hero" id="inicio">
@@ -171,7 +133,7 @@ const LandingPage = (user: any) => {
                     Vive el partido
                   </Link>
 
-                  <Link href="#club" className="btn vr-btn-outline btn-lg">
+                  <Link href="/plantilla" className="btn vr-btn-outline btn-lg">
                     Conoce al club
                     <i className="ri-arrow-right-line ms-2" />
                   </Link>
@@ -196,7 +158,7 @@ const LandingPage = (user: any) => {
                     <i className="ri-instagram-line" />
                   </a>
                   <a
-                    href="#"
+                    href="https://www.tiktok.com/@vaquerosdereynosa"
                     aria-label="TikTok"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -292,7 +254,8 @@ const LandingPage = (user: any) => {
               </h2>
 
               <p className="vr-muted">
-                Sigue nuestros encuentros y acompaña al equipo en cada jornada.
+                Cada jornada es una nueva oportunidad para defender nuestros
+                colores.
               </p>
             </div>
 
@@ -304,133 +267,137 @@ const LandingPage = (user: any) => {
             </div>
           </div>
 
-          <div className="row g-4">
-            {/* ÚLTIMO PARTIDO */}
-            {last && (
-              <div className="col-lg-6">
-                <div className="vr-match-card">
-                  <div className="vr-match-status">
-                    <span />
-                    ÚLTIMO RESULTADO · {last.jornada}
-                  </div>
-
-                  <div className="vr-match-content">
-                    {/* LOCAL */}
-                    <div className="vr-match-team">
-                      <Image
-                        src={last.home.logo ?? "/images/team-placeholder.png"}
-                        alt={last.home.name}
-                        width={95}
-                        height={95}
-                      />
-                      <strong>{last.home.name}</strong>
-                    </div>
-
-                    {/* RESULTADO */}
-                    <div className="vr-match-info">
-                      <span>FINAL</span>
-                      <strong>
-                        {last.home.score} - {last.away.score}
-                      </strong>
-                      <small className={`result-${last.result}`}>
-                        {last.resultLabel.toUpperCase()}
-                      </small>
-                    </div>
-
-                    {/* VISITANTE */}
-                    <div className="vr-match-team">
-                      <Image
-                        src={last.away.logo ?? "/images/team-placeholder.png"}
-                        alt={last.away.name}
-                        width={95}
-                        height={95}
-                      />
-                      <strong>{last.away.name}</strong>
-                    </div>
-                  </div>
-
-                  <div className="vr-match-footer">
-                    <span>EL RESULTADO SE CONSTRUYE EN EQUIPO.</span>
-
-                    <Link href="/partidos">
-                      Ver resultados
-                      <i className="ri-arrow-right-line ms-2" />
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            )}
-
+          <div className="vr-matches-stack">
             {/* PRÓXIMO PARTIDO */}
             {next && (
-              <div className="col-lg-6">
-                <div className="vr-match-card">
+              <div className="vr-next-match">
+                <div className="vr-next-match-top">
                   <div className="vr-match-status">
                     <span />
                     PRÓXIMO ENCUENTRO · {next.jornada}
                   </div>
 
-                  <div className="vr-match-content">
-                    {/* LOCAL */}
-                    <div className="vr-match-team">
-                      <Image
-                        src={next.home.logo ?? "/images/team-placeholder.png"}
-                        alt={next.home.name}
-                        width={95}
-                        height={95}
-                      />
-                      <strong>{next.home.name}</strong>
-                    </div>
+                  <div className="vr-next-match-badge">
+                    <i className="ri-calendar-event-line" />
+                    PARTIDO POR VENIR
+                  </div>
+                </div>
 
-                    {/* FECHA */}
-                    <div className="vr-match-info">
-                      <span>VS</span>
+                <div className="vr-next-match-main">
+                  <div className="vr-next-team">
+                    <Image
+                      src={next.home.logo ?? "/images/team-placeholder.png"}
+                      alt={next.home.name}
+                      width={125}
+                      height={125}
+                    />
+                    <strong>{next.home.name}</strong>
+                    <small>LOCAL</small>
+                  </div>
+
+                  <div className="vr-next-match-center">
+                    <span className="vr-next-vs">VS</span>
+
+                    <div className="vr-next-date">
                       <strong>{next.date}</strong>
-                      <small>
-                        {next.dateLabel.split(" ").slice(1).join(" ")}
-                      </small>
+                      <span>{next.dateLabel}</span>
                     </div>
 
-                    {/* VISITANTE */}
-                    <div className="vr-match-team">
-                      <Image
-                        src={next.away.logo ?? "/images/team-placeholder.png"}
-                        alt={next.away.name}
-                        width={95}
-                        height={95}
-                      />
-                      <strong>{next.away.name}</strong>
+                    <div className="vr-next-venue">
+                      <i className="ri-map-pin-line" />
+                      {next.venue}
                     </div>
                   </div>
 
-                  <div className="vr-match-footer">
-                    <span>
-                      {next.condition === "visita"
-                        ? `VISITAMOS · ${next.venue}`
-                        : `JUGAMOS EN CASA · ${next.venue}`}
-                    </span>
+                  <div className="vr-next-team">
+                    <Image
+                      src={next.away.logo ?? "/images/team-placeholder.png"}
+                      alt={next.away.name}
+                      width={125}
+                      height={125}
+                    />
+                    <strong>{next.away.name}</strong>
+                    <small>VISITANTE</small>
+                  </div>
+                </div>
 
-                    <Link href="/partidos">
-                      Calendario completo
-                      <i className="ri-arrow-right-line ms-2" />
-                    </Link>
+                <div className="vr-countdown">
+                  <div className="vr-countdown-heading">
+                    <i className="ri-timer-line" />
+                    <span>LA CUENTA REGRESIVA HA COMENZADO</span>
+                  </div>
+
+                  <div className="vr-countdown-items">
+                    {[
+                      { value: countdown.days, label: "DÍAS" },
+                      { value: countdown.hours, label: "HORAS" },
+                      { value: countdown.minutes, label: "MINUTOS" },
+                      { value: countdown.seconds, label: "SEGUNDOS" },
+                    ].map(item => (
+                      <div className="vr-countdown-item" key={item.label}>
+                        <strong>{item.value}</strong>
+                        <span>{item.label}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
             )}
-          </div>
 
-          <div className="text-center mt-4">
-            <Link href="/historial" className="vr-text-link">
-              CONSULTAR HISTORIAL DE PARTIDOS
-              <i className="ri-arrow-right-line ms-2" />
-            </Link>
+            {/* ÚLTIMO PARTIDO */}
+            {last && (
+              <div
+                href={`/partidos/${last.id}?localTeamId=${last.home.id}&awayTeamId=${last.away.id}`}
+                className="vr-last-match"
+              >
+                <div className="vr-last-match-label">
+                  <span />
+                  ÚLTIMO RESULTADO · {last.jornada}
+                </div>
+
+                <div className="vr-last-match-content">
+                  <div className="vr-last-team">
+                    <Image
+                      src={last.home.logo ?? "/images/team-placeholder.png"}
+                      alt={last.home.name}
+                      width={58}
+                      height={58}
+                    />
+                    <strong>{last.home.name}</strong>
+                  </div>
+
+                  <div className="vr-last-score">
+                    <strong>
+                      {last.home.score} - {last.away.score}
+                    </strong>
+                    <span className={`result-${last.result}`}>
+                      {last.resultLabel.toUpperCase()}
+                    </span>
+                  </div>
+
+                  <div className="vr-last-team">
+                    <Image
+                      src={last.away.logo ?? "/images/team-placeholder.png"}
+                      alt={last.away.name}
+                      width={58}
+                      height={58}
+                    />
+                    <strong>{last.away.name}</strong>
+                  </div>
+                </div>
+
+                {/* <div className="vr-last-match-action">
+                  VER CRÓNICA DEL PARTIDO
+                  <i className="ri-arrow-right-line" />
+                </div> */}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* AFICIÓN */}
-      <section className="vr-fans section" id="aficion">
+      {/* Plantilla */}
+      <section className="vr-fans section" id="plantila">
         <div className="container">
           <div className="text-center mb-5">
             <div className="vr-section-label justify-content-center">
@@ -679,22 +646,20 @@ const LandingPage = (user: any) => {
             </div>
 
             <div className="col-lg-4">
-              <div className="vr-footer-links">
-                <Link href="#club">El club</Link>
-                <Link href="/partidos">Partidos</Link>
-                <Link href="/boletos">Boletos</Link>
-                <Link href="#patrocinios">Patrocinios</Link>
-                <Link href="/contacto">Contacto</Link>
-              </div>
+              <div className="vr-footer-links"></div>
             </div>
 
             <div className="col-lg-4 text-lg-end">
-              <div className="vr-footer-social">
+              <div
+                className="vr-footer-social"
+                style={{ display: "inline-flex", gap: "14px" }}
+              >
                 <a
                   href="https://www.facebook.com/profile.php?id=61592033866251"
                   aria-label="Facebook"
                   target="_blank"
                   rel="noopener noreferrer"
+                  style={{ width: "50px", height: "50px", fontSize: "24px" }}
                 >
                   <i className="ri-facebook-fill" />
                 </a>
@@ -703,14 +668,16 @@ const LandingPage = (user: any) => {
                   aria-label="Instagram"
                   target="_blank"
                   rel="noopener noreferrer"
+                  style={{ width: "50px", height: "50px", fontSize: "24px" }}
                 >
                   <i className="ri-instagram-line" />
                 </a>
                 <a
-                  href="#"
+                  href="https://www.tiktok.com/@@vaquerosdereynosa"
                   aria-label="TikTok"
                   target="_blank"
                   rel="noopener noreferrer"
+                  style={{ width: "50px", height: "50px", fontSize: "24px" }}
                 >
                   <i className="ri-tiktok-fill" />
                 </a>

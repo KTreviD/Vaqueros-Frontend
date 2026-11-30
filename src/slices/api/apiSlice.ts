@@ -147,6 +147,16 @@ export const apiSlice = createApi({
       },
       providesTags: ["S3Files"],
     }),
+    getSquad: builder.query<
+      {
+        players: SquadPlayer[];
+        technicalStaff: ClubTechnicalStaff[];
+      },
+      void
+    >({
+      query: () => "/team/squad",
+      providesTags: ["Players"],
+    }),
     /////////////////////////////////////////----------------- POST -----------------/////////////////////////////////////////
 
     // postCandidate: builder.mutation<
@@ -400,6 +410,7 @@ export const {
   useGetAllMatchesQuery,
   useGetMatchesLandingQuery,
   useGetMatchDataQuery,
+  useGetSquadQuery,
 
   /////////////////////////////////////////------------------ POST ------------------/////////////////////////////////////////
 

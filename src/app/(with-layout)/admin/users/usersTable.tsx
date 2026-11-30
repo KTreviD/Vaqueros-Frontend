@@ -57,7 +57,6 @@ const PlayersTable = ({
 }: PlayersTableInput) => {
   const { data, isLoading, isFetching } = useGetUsersAdminPageQuery();
   const { users = [] } = data || {};
-  console.log("users", users);
 
   const [addUser] = usePostUserMutation();
   const [updateUser] = usePutUserMutation();
