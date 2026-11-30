@@ -5,7 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Pagination } from "swiper/modules";
-import { cookies } from "next/headers";
+import { RootState } from "src/slices";
+import { useSelector } from "react-redux";
 
 // @ts-expect-error Stylesheets are loaded by the Next.js bundler.
 import "./landing.scss";
@@ -37,7 +38,8 @@ const sponsorships = [
   },
 ];
 
-const LandingPage = (user: any) => {
+const LandingPage = () => {
+  const user = useSelector((state: RootState) => state.AuthUser.user);
   const [isNavbarShrunk, setIsNavbarShrunk] = useState(false);
   const { data, isLoading, error } = useGetMatchesLandingQuery();
 

@@ -33,10 +33,19 @@ const baseQueryWithReAuth = async (
 ) => {
   let result = await baseQuery(args, api, extraOptions);
 
-  //403 es permisos 401 es no autenticado
+  // Endpoints que no requieren autenticación.
+  const publicEndpoints = [
+    "/team/matches/matchesLanding",
+    "/team/squad",
+    "/team/matches",
+  ];
 
-  if (result?.error?.status === 401) {
-    // Intentar refresh (usa refreshToken en cookie)
+  const requestUrl = typeof args === "string" ? args : args.url;
+
+  const isPublicEndpoint = publicEndpoints.includes(requestUrl);
+
+  // No intentar refresh en endpoints públicos.
+  if (result?.error?.status === 401 && !isPublicEndpoint) {
     const refreshResult = await baseQuery(
       { url: "/auth/refresh", method: "GET" },
       api,
@@ -44,19 +53,16 @@ const baseQueryWithReAuth = async (
     );
 
     if (!refreshResult.error) {
-      // Backend ya seteo nuevas cookies
-      // Reintenta la request original
       result = await baseQuery(args, api, extraOptions);
     } else {
-      // Refresh falló → sesión muerta
       window.location.href = "/auth/logout";
     }
   }
 
   if (
     api.type === "mutation" &&
-    !args.url.includes("login") &&
-    !args.url.includes("logout") &&
+    !requestUrl.includes("login") &&
+    !requestUrl.includes("logout") &&
     (args.extraOptions?.showNotificaction == undefined ||
       args.extraOptions?.showNotificaction != false)
   ) {
@@ -121,10 +127,16 @@ export const apiSlice = createApi({
     getAllMatches: builder.query<any, void>({
       query: params => "/team/matches",
       providesTags: ["Matches"],
+      extraOptions: {
+        requiresAuth: false,
+      },
     }),
     getMatchesLanding: builder.query<any, void>({
       query: params => "/team/matches/matchesLanding",
       providesTags: ["Matches"],
+      extraOptions: {
+        requiresAuth: false,
+      },
     }),
     getMatchData: builder.query<
       MatchData,
@@ -136,6 +148,9 @@ export const apiSlice = createApi({
     >({
       query: ({ matchId, localTeamId, awayTeamId }) =>
         `/team/matches/${matchId}?localTeamId=${localTeamId}&awayTeamId=${awayTeamId}`,
+      extraOptions: {
+        requiresAuth: false,
+      },
     }),
     getFoldersAndFiles: builder.query<
       any,
@@ -156,6 +171,9 @@ export const apiSlice = createApi({
     >({
       query: () => "/team/squad",
       providesTags: ["Players"],
+      extraOptions: {
+        requiresAuth: false,
+      },
     }),
     /////////////////////////////////////////----------------- POST -----------------/////////////////////////////////////////
 

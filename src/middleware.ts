@@ -1,8 +1,5 @@
-// middleware.ts
 import { NextRequest, NextResponse } from "next/server";
 
-// Logout no va aca
-// Rutas públicas de tu app
 const publicRoutes = [
   "/",
   "/auth/login",
@@ -10,43 +7,72 @@ const publicRoutes = [
   "/auth/confirm-account",
   "/auth/forgot-password",
   "/auth/reset-password",
-];
-
-// Rutas/archivos que no bloqueamos
-const ignoredPaths = [
-  "/_next",
-  "/static",
-  "/favicon.ico",
-  "/images",
-  "/",
-  // "/robots.txt",
-  // "/sitemap.xml",
+  "/partidos",
+  "/plantilla",
+  "/boletos",
 ];
 
 export default function middleware(req: NextRequest) {
-  const path = req.nextUrl.pathname;
-
-  // Ignorar assets, archivos públicos y rutas de Next
-  if (ignoredPaths.some(p => path.startsWith(p))) {
-    return NextResponse.next();
-  }
+  const { pathname } = req.nextUrl;
 
   const accessToken = req.cookies.get("accessToken")?.value;
   const refreshToken = req.cookies.get("refreshToken")?.value;
 
-  const isPublicRoute = publicRoutes.includes(path);
+  const isAuthenticated = Boolean(accessToken || refreshToken);
+  const isPublicRoute =
+    publicRoutes.includes(pathname) || pathname.startsWith("/partidos/");
 
-  // Si es pública pero ya estás logueado → redirige a app
-  if (isPublicRoute && accessToken) {
-    return NextResponse.redirect(new URL("/admin/users", req.nextUrl));
+  console.log("========== MIDDLEWARE ==========");
+  console.log("PATH:", pathname);
+  console.log("ACCESS TOKEN:", Boolean(accessToken));
+  console.log("REFRESH TOKEN:", Boolean(refreshToken));
+
+  // Ignorar archivos estáticos y recursos de Next.js
+  if (
+    pathname.startsWith("/_next") ||
+    pathname.startsWith("/static") ||
+    pathname.startsWith("/images") ||
+    pathname === "/favicon.ico"
+  ) {
+    console.log("RESULTADO: ASSET PERMITIDO");
+    return NextResponse.next();
   }
 
-  // Si NO es pública y NO hay tokens → redirige a login
-  // Si hay refreshToken pero no accessToken → no bloquea, frontend puede renovarlo
-  if (!isPublicRoute && !accessToken && !refreshToken) {
-    return NextResponse.redirect(new URL("/", req.nextUrl));
+  // LANDING: siempre pública, nunca redirigir.
+  if (pathname === "/") {
+    console.log("RESULTADO: LANDING PERMITIDA");
+    return NextResponse.next();
   }
 
-  // Si hay accessToken o refreshToken → permitir pasar
+  // Permitir acceso a las rutas públicas.
+  if (isPublicRoute) {
+    // Si tiene sesión y visita login o registro, ir al dashboard.
+    if (
+      isAuthenticated &&
+      ["/auth/login", "/auth/register"].includes(pathname)
+    ) {
+      console.log("RESULTADO: REDIRECT A ADMIN");
+
+      return NextResponse.redirect(new URL("/admin/users", req.url));
+    }
+
+    console.log("RESULTADO: RUTA PUBLICA PERMITIDA");
+    return NextResponse.next();
+  }
+
+  // Proteger rutas privadas.
+  if (!isAuthenticated) {
+    console.log("RESULTADO: REDIRECT A LOGIN");
+
+    return NextResponse.redirect(new URL("/auth/login", req.url));
+  }
+
+  // Usuario autenticado: permitir acceso.
+  console.log("RESULTADO: USUARIO AUTENTICADO");
+
   return NextResponse.next();
 }
+
+export const config = {
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"],
+};
