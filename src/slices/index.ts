@@ -6,9 +6,6 @@ import settingsReducer from "./settings/settingsSlice";
 // Front
 import LayoutReducer from "./layouts/reducer";
 
-// Authentication
-import LoginReducer from "./auth/login/reducer";
-import AccountReducer from "./auth/register/reducer";
 import ProfileReducer from "./auth/profile/reducer";
 
 //Calendar
@@ -38,32 +35,11 @@ import InvoiceReducer from "./invoice/reducer";
 //Mailbox
 import MailboxReducer from "./mailbox/reducer";
 
-// Dashboard Analytics
-import DashboardAnalyticsReducer from "./dashboardAnalytics/reducer";
-
-// Dashboard CRM
-import DashboardCRMReducer from "./dashboardCRM/reducer";
-
-// Dashboard Ecommerce
-import DashboardEcommerceReducer from "./dashboardEcommerce/reducer";
-
-// Dashboard Cryto
-import DashboardCryptoReducer from "./dashboardCrypto/reducer";
-
-// Dashboard Cryto
-import DashboardProjectReducer from "./dashboardProject/reducer";
-
-// Dashboard NFT
-import DashboardNFTReducer from "./dashboardNFT/reducer";
-
 // Dashboard JOb
 import DashboardJobReducer from "./dashboardJob/reducer";
 
 // Pages > Team
 import TeamDataReducer from "./team/reducer";
-
-// File Manager
-import FileManagerReducer from "./fileManager/reducer";
 
 // To do
 import TodosReducer from "./todos/reducer";
@@ -73,8 +49,6 @@ import JobReducer from "./jobs/reducer";
 
 const rootReducer = combineReducers({
   Layout: LayoutReducer,
-  Login: LoginReducer,
-  Account: AccountReducer,
   Profile: ProfileReducer,
   Calendar: CalendarReducer,
   Chat: chatReducer,
@@ -86,15 +60,7 @@ const rootReducer = combineReducers({
   Crm: CrmReducer,
   Invoice: InvoiceReducer,
   Mailbox: MailboxReducer,
-  DashboardAnalytics: DashboardAnalyticsReducer,
-  DashboardCRM: DashboardCRMReducer,
-  DashboardEcommerce: DashboardEcommerceReducer,
-  DashboardCrypto: DashboardCryptoReducer,
-  DashboardProject: DashboardProjectReducer,
-  DashboardNFT: DashboardNFTReducer,
-  DashBoardJob: DashboardJobReducer,
   Team: TeamDataReducer,
-  FileManager: FileManagerReducer,
   Todos: TodosReducer,
   Jobs: JobReducer,
   auth: authReducer,

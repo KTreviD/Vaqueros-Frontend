@@ -3,6 +3,9 @@
 import { useGetMatchDataQuery } from "src/slices/api/apiSlice";
 import "./partidoId.scss";
 import { useParams, useSearchParams } from "next/navigation";
+import NavbarNoLayout from "src/components/NavBarNoLayout/NavBarNoLayout";
+import { RootState } from "src/slices";
+import { useSelector } from "react-redux";
 
 const eventLabels: Record<string, string> = {
   goal: "Gol",
@@ -11,7 +14,16 @@ const eventLabels: Record<string, string> = {
   substitution: "Sustitución",
 };
 
+const eventIcons: Record<string, string> = {
+  goal: "⚽",
+  yellow_card: "🟨",
+  red_card: "🟥",
+  substitution: "🔄",
+};
+
 const PartidoPage = () => {
+  const user = useSelector((state: RootState) => state.AuthUser.user);
+
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
 
@@ -27,7 +39,10 @@ const PartidoPage = () => {
   if (isLoading) {
     return (
       <main className="match-detail">
-        <p className="match-message">Cargando partido...</p>
+        <div className="match-message">
+          <div className="loading-spinner" />
+          <span>CARGANDO INFORMACIÓN DEL PARTIDO</span>
+        </div>
       </main>
     );
   }
@@ -35,9 +50,11 @@ const PartidoPage = () => {
   if (isError || !data) {
     return (
       <main className="match-detail">
-        <p className="match-message">
-          No se pudo cargar la información del partido.
-        </p>
+        <div className="match-message error-message">
+          <span>!</span>
+          <h2>No se pudo cargar el partido</h2>
+          <p>Intenta nuevamente más tarde.</p>
+        </div>
       </main>
     );
   }
@@ -63,165 +80,242 @@ const PartidoPage = () => {
     },
   ];
 
+  const sortedTimeline = [...timeline].sort((a, b) => {
+    const minuteA = a.minute + (a.extraTime ?? 0) / 100;
+    const minuteB = b.minute + (b.extraTime ?? 0) / 100;
+    return minuteA - minuteB;
+  });
+
+  const isFinished = match.match_status === "Finalizado";
+
   return (
     <main className="match-detail">
-      {/* Encabezado y marcador */}
+      {/* NAVBAR */}
+      <NavbarNoLayout user={user} />
+      {/* SCOREBOARD */}
       <section className="match-header">
+        <div className="scoreboard-background">
+          <span>VS</span>
+        </div>
+
         <div className="match-header-info">
-          <span className="matchday">{match.matchday_name}</span>
-          <span className="match-status">
+          <div className="competition-info">
+            <span className="competition-indicator" />
+            <span>{match.league}</span>
+            <span className="header-separator">/</span>
+            <span>{match.matchday_name}</span>
+          </div>
+
+          <span
+            className={`match-status ${isFinished ? "finished" : "upcoming"}`}
+          >
+            <i />
             {match.sheet_status_description || match.match_status}
           </span>
         </div>
 
         <div className="match-score">
-          <div className="match-team">
-            <img src={match.home_image} alt={match.home_team} />
+          <div className="match-team home-team">
+            <div className="team-crest">
+              <img src={match.home_image} alt={match.home_team} />
+            </div>
             <h2>{match.home_team}</h2>
+            <span className="team-side">LOCAL</span>
           </div>
 
           <div className="score-container">
             <div className="score">
               <strong>{match.home_goals}</strong>
-              <span>-</span>
+              <span>:</span>
               <strong>{match.away_goals}</strong>
             </div>
 
             {(match.home_penalties > 0 || match.away_penalties > 0) && (
-              <span className="penalties">
-                Penales: {match.home_penalties} - {match.away_penalties}
-              </span>
+              <div className="penalties">
+                <span>PENALES</span>
+                <strong>
+                  {match.home_penalties} - {match.away_penalties}
+                </strong>
+              </div>
             )}
+
+            <span className="score-status">
+              {isFinished ? "RESULTADO FINAL" : "MARCADOR"}
+            </span>
           </div>
 
-          <div className="match-team">
-            <img src={match.away_image} alt={match.away_team} />
+          <div className="match-team away-team">
+            <div className="team-crest">
+              <img src={match.away_image} alt={match.away_team} />
+            </div>
             <h2>{match.away_team}</h2>
+            <span className="team-side">VISITANTE</span>
           </div>
         </div>
 
         <div className="match-information">
-          <p>
-            <span>Fecha:</span> {match.match_long_date}
-          </p>
-          <p>
-            <span>Hora:</span> {match.match_time_local}
-          </p>
-          <p>
-            <span>Estadio:</span> {match.stadium_name}
-          </p>
-          <p>
-            <span>Competición:</span> {match.league}
-          </p>
+          <div className="information-item">
+            <span className="information-icon">◷</span>
+            <div>
+              <small>FECHA</small>
+              <strong>{match.match_long_date}</strong>
+            </div>
+          </div>
+
+          <div className="information-item">
+            <span className="information-icon">◷</span>
+            <div>
+              <small>HORARIO</small>
+              <strong>{match.match_time_local}</strong>
+            </div>
+          </div>
+
+          <div className="information-item">
+            <span className="information-icon">⌖</span>
+            <div>
+              <small>ESTADIO</small>
+              <strong>{match.stadium_name}</strong>
+            </div>
+          </div>
+
+          <div className="information-item">
+            <span className="information-icon">♜</span>
+            <div>
+              <small>COMPETICIÓN</small>
+              <strong>{match.league}</strong>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Eventos */}
+      {/* TIMELINE */}
       <section className="match-section">
-        <h2 className="section-title">Eventos del partido</h2>
+        <div className="section-heading">
+          <div>
+            <span className="section-eyebrow">RESUMEN DEL ENCUENTRO</span>
+            <h2>
+              Eventos <span>del partido</span>
+            </h2>
+          </div>
+          <span className="section-counter">
+            {sortedTimeline.length.toString().padStart(2, "0")} EVENTOS
+          </span>
+        </div>
 
-        {timeline.length === 0 ? (
-          <p className="empty-message">No hay eventos registrados.</p>
+        {sortedTimeline.length === 0 ? (
+          <div className="empty-message">
+            <span>◷</span>
+            <p>No hay eventos registrados para este encuentro.</p>
+          </div>
         ) : (
           <div className="timeline">
-            {[...timeline]
-              .sort((a, b) => {
-                const minuteA = a.minute + (a.extraTime ?? 0) / 100;
-                const minuteB = b.minute + (b.extraTime ?? 0) / 100;
-                return minuteA - minuteB;
-              })
-              .map(event => {
-                const isHome = event.team === "local";
+            {sortedTimeline.map(event => {
+              const isHome = event.team === "local";
 
-                return (
-                  <div
-                    key={event.id}
-                    className={`timeline-event ${
-                      isHome ? "home-event" : "away-event"
-                    }`}
-                  >
-                    <div className="event-side">
-                      {isHome && (
-                        <div className="event-content">
-                          <strong>
-                            {eventLabels[event.type] || event.type}
-                          </strong>
+              return (
+                <div
+                  key={event.id}
+                  className={`timeline-event ${
+                    isHome ? "home-event" : "away-event"
+                  }`}
+                >
+                  <div className="event-side">
+                    {isHome && (
+                      <div className="event-content">
+                        <strong>{eventLabels[event.type] || event.type}</strong>
 
-                          {event.type === "substitution" ? (
-                            <div className="substitution-players">
-                              <p className="player-in">
-                                <span>↑</span>{" "}
-                                {event.playerIn || "Sin información"}
-                              </p>
-                              <p className="player-out">
-                                <span>↓</span>{" "}
-                                {event.playerOut || "Sin información"}
-                              </p>
-                            </div>
-                          ) : (
-                            <p>
-                              {event.playerName ||
-                                event.description ||
-                                "Sin información"}
+                        {event.type === "substitution" ? (
+                          <div className="substitution-players">
+                            <p className="player-in">
+                              <span>↑</span>
+                              {event.playerIn || "Sin información"}
                             </p>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                            <p className="player-out">
+                              <span>↓</span>
+                              {event.playerOut || "Sin información"}
+                            </p>
+                          </div>
+                        ) : (
+                          <p>
+                            {event.playerName ||
+                              event.description ||
+                              "Sin información"}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
 
-                    <span className="event-minute">
+                  <div className={`event-minute ${event.type}`}>
+                    <span>{eventIcons[event.type] || "•"}</span>
+                    <strong>
                       {event.minute}
                       {event.extraTime ? `+${event.extraTime}` : ""}'
-                    </span>
-
-                    <div className="event-side">
-                      {!isHome && (
-                        <div className="event-content">
-                          <strong>
-                            {eventLabels[event.type] || event.type}
-                          </strong>
-
-                          {event.type === "substitution" ? (
-                            <div className="substitution-players">
-                              <p className="player-in">
-                                <span>↑</span>{" "}
-                                {event.playerIn || "Sin información"}
-                              </p>
-                              <p className="player-out">
-                                <span>↓</span>{" "}
-                                {event.playerOut || "Sin información"}
-                              </p>
-                            </div>
-                          ) : (
-                            <p>
-                              {event.playerName ||
-                                event.description ||
-                                "Sin información"}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                    </strong>
                   </div>
-                );
-              })}
+
+                  <div className="event-side">
+                    {!isHome && (
+                      <div className="event-content">
+                        <strong>{eventLabels[event.type] || event.type}</strong>
+
+                        {event.type === "substitution" ? (
+                          <div className="substitution-players">
+                            <p className="player-in">
+                              <span>↑</span>
+                              {event.playerIn || "Sin información"}
+                            </p>
+                            <p className="player-out">
+                              <span>↓</span>
+                              {event.playerOut || "Sin información"}
+                            </p>
+                          </div>
+                        ) : (
+                          <p>
+                            {event.playerName ||
+                              event.description ||
+                              "Sin información"}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </section>
 
-      {/* Alineaciones */}
+      {/* LINEUPS */}
       <section className="match-section">
-        <h2 className="section-title">Alineaciones</h2>
+        <div className="section-heading">
+          <div>
+            <span className="section-eyebrow">LOS PROTAGONISTAS</span>
+            <h2>
+              Alineaciones <span>oficiales</span>
+            </h2>
+          </div>
+        </div>
 
         <div className="teams-grid">
           {teams.map(team => (
             <div key={team.id} className="team-card">
               <div className="team-card-header">
-                <img src={team.image} alt={team.name} />
-                <h3>{team.name}</h3>
+                <div className="team-card-crest">
+                  <img src={team.image} alt={team.name} />
+                </div>
+                <div>
+                  <small>PLANTILLA</small>
+                  <h3>{team.name}</h3>
+                </div>
               </div>
 
-              <h4 className="subsection-title">Titulares</h4>
+              <h4 className="subsection-title">
+                <span>TITULARES</span>
+                <i />
+                <span>{team.starters.length}</span>
+              </h4>
 
               {team.starters.length === 0 ? (
                 <p className="empty-message">Sin alineación registrada.</p>
@@ -249,7 +343,11 @@ const PartidoPage = () => {
                 </div>
               )}
 
-              <h4 className="subsection-title">Suplentes</h4>
+              <h4 className="subsection-title substitutes-title">
+                <span>SUPLENTES</span>
+                <i />
+                <span>{team.substitutes.length}</span>
+              </h4>
 
               {team.substitutes.length === 0 ? (
                 <p className="empty-message">Sin suplentes registrados.</p>
@@ -257,7 +355,9 @@ const PartidoPage = () => {
                 <div className="players-list">
                   {team.substitutes.map(player => (
                     <div key={player.player_id} className="player-row">
-                      <span className="player-shirt">{player.shirt}</span>
+                      <span className="player-shirt substitute-shirt">
+                        {player.shirt}
+                      </span>
 
                       <div className="player-info">
                         <strong>{player.name}</strong>
@@ -276,16 +376,28 @@ const PartidoPage = () => {
         </div>
       </section>
 
-      {/* Cuerpo técnico */}
+      {/* STAFF */}
       <section className="match-section">
-        <h2 className="section-title">Cuerpo técnico</h2>
+        <div className="section-heading">
+          <div>
+            <span className="section-eyebrow">DIRECCIÓN DEPORTIVA</span>
+            <h2>
+              Cuerpo <span>técnico</span>
+            </h2>
+          </div>
+        </div>
 
         <div className="teams-grid">
           {teams.map(team => (
-            <div key={team.id} className="team-card">
+            <div key={team.id} className="team-card staff-card">
               <div className="team-card-header">
-                <img src={team.image} alt={team.name} />
-                <h3>{team.name}</h3>
+                <div className="team-card-crest">
+                  <img src={team.image} alt={team.name} />
+                </div>
+                <div>
+                  <small>STAFF OFICIAL</small>
+                  <h3>{team.name}</h3>
+                </div>
               </div>
 
               {team.staff.length === 0 ? (
@@ -296,8 +408,13 @@ const PartidoPage = () => {
                 <div className="staff-list">
                   {team.staff.map(person => (
                     <div key={person.technical_staff_id} className="staff-row">
-                      <strong>{person.name}</strong>
-                      <span>{person.position}</span>
+                      <div className="staff-avatar">
+                        {person.name.charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <strong>{person.name}</strong>
+                        <span>{person.position}</span>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -307,32 +424,41 @@ const PartidoPage = () => {
         </div>
       </section>
 
-      {/* Equipo arbitral */}
+      {/* REFEREES */}
       <section className="match-section">
-        <h2 className="section-title">Equipo arbitral</h2>
-
-        <div className="referees-grid">
-          <div className="referee-row">
-            <span>Árbitro central</span>
-            <strong>{match.center_referee || "No disponible"}</strong>
-          </div>
-
-          <div className="referee-row">
-            <span>Asistente 1</span>
-            <strong>{match.assistant_referee_1 || "No disponible"}</strong>
-          </div>
-
-          <div className="referee-row">
-            <span>Asistente 2</span>
-            <strong>{match.assistant_referee_2 || "No disponible"}</strong>
-          </div>
-
-          <div className="referee-row">
-            <span>Cuarto oficial</span>
-            <strong>{match.fourth_official || "No disponible"}</strong>
+        <div className="section-heading">
+          <div>
+            <span className="section-eyebrow">OFICIALES DEL ENCUENTRO</span>
+            <h2>
+              Equipo <span>arbitral</span>
+            </h2>
           </div>
         </div>
+
+        <div className="referees-grid">
+          {[
+            ["Árbitro central", match.center_referee],
+            ["Asistente 1", match.assistant_referee_1],
+            ["Asistente 2", match.assistant_referee_2],
+            ["Cuarto oficial", match.fourth_official],
+          ].map(([role, name]) => (
+            <div className="referee-row" key={role}>
+              <span className="referee-icon">♙</span>
+              <div>
+                <small>{role}</small>
+                <strong>{name || "No disponible"}</strong>
+              </div>
+            </div>
+          ))}
+        </div>
       </section>
+
+      {/* FOOTER */}
+      <footer className="match-footer">
+        <span>VAQUEROS REYNOSA FC</span>
+        <div />
+        <span>ORGULLO DE NUESTRA TIERRA</span>
+      </footer>
     </main>
   );
 };

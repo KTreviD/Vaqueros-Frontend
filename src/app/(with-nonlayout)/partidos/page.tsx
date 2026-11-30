@@ -1,8 +1,12 @@
 "use client";
+
 import React, { useMemo, useState } from "react";
 import "./partidos.scss";
 import { useGetAllMatchesQuery } from "src/slices/api/apiSlice";
 import { useRouter } from "next/navigation";
+import NavbarNoLayout from "src/components/NavBarNoLayout/NavBarNoLayout";
+import { RootState } from "src/slices";
+import { useSelector } from "react-redux";
 
 type Match = {
   id: number;
@@ -23,20 +27,20 @@ type Match = {
   stadium_name: string;
 };
 
-const getTeamLogo = (teamId: number) =>
-  `https://dksx1d.ligamx.net/sttcdcs/arcdgt/AfldDrct/logos/${teamId}/${teamId}.png?rnd=300622`;
-
 type Filter = "all" | "finished" | "upcoming";
 
 const VAQUEROS_ID = 14291;
 
+const getTeamLogo = (teamId: number) =>
+  `https://dksx1d.ligamx.net/sttcdcs/arcdgt/AfldDrct/logos/${teamId}/${teamId}.png?rnd=300622`;
+
 function getResult(match: Match) {
   const isHome = match.home_team_id === VAQUEROS_ID;
-  const vaquerosGoals = isHome ? match.home_goals : match.away_goals;
-  const rivalGoals = isHome ? match.away_goals : match.home_goals;
+  const goals = isHome ? match.home_goals : match.away_goals;
+  const rival = isHome ? match.away_goals : match.home_goals;
 
-  if (vaquerosGoals > rivalGoals) return "win";
-  if (vaquerosGoals < rivalGoals) return "loss";
+  if (goals > rival) return "win";
+  if (goals < rival) return "loss";
   return "draw";
 }
 
@@ -44,16 +48,13 @@ function parseMatchDate(date: string, seasonStartYear = 2026): Date | null {
   const parts = date.split("/").map(Number);
 
   if (parts.length === 3) {
-    // Formato YYYY/M/D
     const [year, month, day] = parts;
     return new Date(year, month - 1, day);
   }
 
   if (parts.length === 2) {
-    // Formato DD/MM
     const [day, month] = parts;
     const year = month >= 7 ? seasonStartYear : seasonStartYear + 1;
-
     return new Date(year, month - 1, day);
   }
 
@@ -61,16 +62,16 @@ function parseMatchDate(date: string, seasonStartYear = 2026): Date | null {
 }
 
 function formatDate(date: string) {
-  const parsedDate = parseMatchDate(date);
+  const parsed = parseMatchDate(date);
 
-  if (!parsedDate || Number.isNaN(parsedDate.getTime())) {
+  if (!parsed || Number.isNaN(parsed.getTime())) {
     return "Fecha por confirmar";
   }
 
-  return parsedDate.toLocaleDateString("es-MX", {
-    weekday: "short",
+  return parsed.toLocaleDateString("es-MX", {
+    weekday: "long",
     day: "numeric",
-    month: "short",
+    month: "long",
     year: "numeric",
   });
 }
@@ -86,77 +87,103 @@ function Team({
 }) {
   return (
     <div className={`team ${isVaqueros ? "vaqueros" : ""}`}>
-      <img
-        src={image}
-        alt={`Escudo de ${name}`}
-        className="team-logo"
-        onError={e => {
-          e.currentTarget.src = "/images/team-placeholder.png";
-        }}
-      />
+      <div className="team-logo-container">
+        <img
+          src={image}
+          alt={`Escudo de ${name}`}
+          onError={e => {
+            e.currentTarget.src = "/images/team-placeholder.png";
+          }}
+        />
+      </div>
       <span>{name.trim()}</span>
+      {isVaqueros && <small>VAQUEROS</small>}
     </div>
   );
 }
 
 function MatchCard({ match }: { match: Match }) {
   const router = useRouter();
+  const finished = match.match_status === "Finalizado";
+  const result = finished ? getResult(match) : null;
+
+  const resultLabels = {
+    win: "VICTORIA",
+    draw: "EMPATE",
+    loss: "DERROTA",
+  };
+
+  const isVaquerosHome = match.home_team_id === VAQUEROS_ID;
+
   const handleClick = () => {
     router.push(
       `/partidos/${match.id}?localTeamId=${match.home_team_id}&awayTeamId=${match.away_team_id}`
     );
   };
 
-  const finished = match.match_status === "Finalizado";
-
-  const result = finished ? getResult(match) : null;
-
-  const resultLabel = {
-    win: "VICTORIA",
-    draw: "EMPATE",
-    loss: "DERROTA",
-  };
-
   return (
     <article
-      className="match-card"
+      className={`match-card ${finished ? "is-finished" : "is-upcoming"}`}
       onClick={handleClick}
       role="button"
       tabIndex={0}
       onKeyDown={e => {
-        if (e.key === "Enter") {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
           handleClick();
         }
       }}
     >
-      <div className="match-header">
-        <span>{match.matchday_name}</span>
-        <span className={`status ${finished ? "finished" : "upcoming"}`}>
-          {finished ? "FINALIZADO" : "POR JUGAR"}
+      <div className="match-top">
+        <span className="matchday">{match.matchday_name}</span>
+
+        <span className={`match-status ${finished ? "finished" : "upcoming"}`}>
+          <i />
+          {finished ? "FINALIZADO" : "PRÓXIMO ENCUENTRO"}
         </span>
       </div>
 
       <div className="match-date">
-        {formatDate(match.match_date)} · {match.match_time.replace("HC", "")}
+        <span>{formatDate(match.match_date)}</span>
+        <span className="date-divider">/</span>
+        <span>{match.match_time.replace("HC", "").trim()}</span>
       </div>
 
       <div className="scoreboard">
         <Team
           name={match.home_team}
           image={getTeamLogo(match.home_team_id)}
-          isVaqueros={match.home_team_id === VAQUEROS_ID}
+          isVaqueros={isVaquerosHome}
         />
 
-        <div className="score">
+        <div className="score-container">
           {finished ? (
-            <>
-              <strong>{match.home_goals}</strong>
-              <span>-</span>
-              <strong>{match.away_goals}</strong>
-            </>
+            <div className="score">
+              <strong
+                className={match.home_goals > match.away_goals ? "winner" : ""}
+              >
+                {match.home_goals}
+              </strong>
+              <span>:</span>
+              <strong
+                className={match.away_goals > match.home_goals ? "winner" : ""}
+              >
+                {match.away_goals}
+              </strong>
+            </div>
           ) : (
-            <span className="vs">VS</span>
+            <div className="vs-container">
+              <span>VS</span>
+            </div>
           )}
+
+          {finished &&
+            match.home_goals === match.away_goals &&
+            (match.home_penalties > 0 || match.away_penalties > 0) && (
+              <small className="penalties">
+                PEN {match.home_penalties} - {match.away_penalties}
+              </small>
+            )}
         </div>
 
         <Team
@@ -166,28 +193,33 @@ function MatchCard({ match }: { match: Match }) {
         />
       </div>
 
-      {finished && (
-        <div className={`result ${result}`}>
-          {resultLabel[result!]}
-          {match.home_goals === match.away_goals &&
-            (match.home_penalties > 0 || match.away_penalties > 0) && (
-              <span>
-                {" "}
-                · Penales {match.home_penalties} - {match.away_penalties}
-              </span>
-            )}
-        </div>
-      )}
+      <div className="match-bottom">
+        {finished ? (
+          <span className={`result-label ${result}`}>
+            <i />
+            {resultLabels[result!]}
+          </span>
+        ) : (
+          <span className="result-label neutral">
+            <i />
+            ENCUENTRO PROGRAMADO
+          </span>
+        )}
 
-      <div className="stadium">
-        <span>⌖</span>
-        {match.stadium_name}
+        <span className="stadium">
+          <span className="stadium-icon">⌖</span>
+          {match.stadium_name || "Estadio por confirmar"}
+        </span>
+
+        <span className="match-arrow">↗</span>
       </div>
     </article>
   );
 }
 
 const Partidos = () => {
+  const user = useSelector((state: RootState) => state.AuthUser.user);
+
   const { data: matches = [] } = useGetAllMatchesQuery();
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -195,7 +227,6 @@ const Partidos = () => {
     return [...matches].sort((a, b) => {
       const dateA = parseMatchDate(a.match_date)?.getTime() ?? 0;
       const dateB = parseMatchDate(b.match_date)?.getTime() ?? 0;
-
       return dateA - dateB;
     });
   }, [matches]);
@@ -216,112 +247,194 @@ const Partidos = () => {
     match => match.match_status === "Finalizado"
   );
 
-  const wins = finishedMatches.filter(
-    match => getResult(match) === "win"
-  ).length;
-
-  const draws = finishedMatches.filter(
-    match => getResult(match) === "draw"
-  ).length;
-
-  const losses = finishedMatches.filter(
-    match => getResult(match) === "loss"
-  ).length;
+  const wins = finishedMatches.filter(m => getResult(m) === "win").length;
+  const draws = finishedMatches.filter(m => getResult(m) === "draw").length;
+  const losses = finishedMatches.filter(m => getResult(m) === "loss").length;
 
   const goalsFor = finishedMatches.reduce(
-    (sum, match) =>
-      sum +
-      (match.home_team_id === VAQUEROS_ID
-        ? match.home_goals
-        : match.away_goals),
+    (sum, m) =>
+      sum + (m.home_team_id === VAQUEROS_ID ? m.home_goals : m.away_goals),
     0
   );
 
   const goalsAgainst = finishedMatches.reduce(
-    (sum, match) =>
-      sum +
-      (match.home_team_id === VAQUEROS_ID
-        ? match.away_goals
-        : match.home_goals),
+    (sum, m) =>
+      sum + (m.home_team_id === VAQUEROS_ID ? m.away_goals : m.home_goals),
     0
   );
 
   const goalDifference = goalsFor - goalsAgainst;
 
   return (
-    <React.Fragment>
-      <div className="page-content page">
-        <header className="hero">
-          <img src={getTeamLogo(VAQUEROS_ID)} alt="Vaqueros Reynosa" />
+    <main className="page-content page">
+      {/* NAVBAR */}
+      <NavbarNoLayout user={user} />
+      {/* HERO */}
+      <section className="club-hero">
+        <div className="hero-background">
+          <div className="hero-glow" />
+          <div className="hero-watermark">VR</div>
+        </div>
+
+        <div className="hero-content">
+          <div className="hero-identity">
+            <div className="hero-logo">
+              <img src={getTeamLogo(VAQUEROS_ID)} alt="Vaqueros Reynosa" />
+            </div>
+
+            <div className="hero-information">
+              <div className="hero-eyebrow">
+                <span className="live-dot" />
+                CLUB OFICIAL · LIGA PREMIER
+              </div>
+
+              <h1>
+                VAQUEROS <span>REYNOSA</span>
+              </h1>
+
+              <p>La pasión nos une. El orgullo nos representa.</p>
+            </div>
+          </div>
+
+          <div className="hero-season">
+            <span>TEMPORADA</span>
+            <strong>
+              26<span>/</span>27
+            </strong>
+            <small>SERIE A</small>
+          </div>
+        </div>
+
+        <div className="hero-footer">
+          <span>REYNOSA, TAMAULIPAS</span>
+          <span>ORGULLO · DISCIPLINA · PASIÓN</span>
+        </div>
+      </section>
+
+      {/* STATISTICS */}
+      <section className="statistics-section">
+        <div className="section-title">
           <div>
-            <div className="eyebrow">TEMPORADA 2026 / 2027</div>
-            <h1>VAQUEROS REYNOSA FC</h1>
-            <p>Liga Premier · Serie A</p>
+            <span className="section-eyebrow">RENDIMIENTO DEL EQUIPO</span>
+            <h2>
+              Estadísticas <span>generales</span>
+            </h2>
           </div>
-        </header>
 
-        <section className="stats">
-          <div className="stat">
-            <strong>{finishedMatches.length}</strong>
-            <span>Jugados</span>
+          <span className="season-tag">2026 — 2027</span>
+        </div>
+
+        <div className="stats-grid">
+          <div className="stat-card primary-stat">
+            <span className="stat-number">{finishedMatches.length}</span>
+            <span className="stat-label">PARTIDOS JUGADOS</span>
+            <span className="stat-decoration">01</span>
           </div>
-          <div className="stat">
-            <strong>{wins}</strong>
-            <span>Victorias</span>
+
+          <div className="stat-card">
+            <span className="stat-number win-color">{wins}</span>
+            <span className="stat-label">VICTORIAS</span>
+            <span className="stat-decoration">02</span>
           </div>
-          <div className="stat">
-            <strong>{draws}</strong>
-            <span>Empates</span>
+
+          <div className="stat-card">
+            <span className="stat-number draw-color">{draws}</span>
+            <span className="stat-label">EMPATES</span>
+            <span className="stat-decoration">03</span>
           </div>
-          <div className="stat">
-            <strong>{losses}</strong>
-            <span>Derrotas</span>
+
+          <div className="stat-card">
+            <span className="stat-number loss-color">{losses}</span>
+            <span className="stat-label">DERROTAS</span>
+            <span className="stat-decoration">04</span>
           </div>
-          <div className="stat goals-stat">
-            <div className="goal-badges">
-              <span className="goal-badge gf">GF {goalsFor}</span>
-              <span className="goal-badge gc">GC {goalsAgainst}</span>
-              <span className="goal-badge dg">
-                DG {goalDifference > 0 ? `+${goalDifference}` : goalDifference}
-              </span>
+
+          <div className="stat-card goals-stat">
+            <div className="goal-numbers">
+              <div>
+                <strong>{goalsFor}</strong>
+                <small>GF</small>
+              </div>
+              <span className="goal-separator">/</span>
+              <div>
+                <strong>{goalsAgainst}</strong>
+                <small>GC</small>
+              </div>
             </div>
-            <span>Goles</span>
-          </div>
-        </section>
 
-        <section>
-          <div className="section-heading">
-            <h2>Calendario y resultados</h2>
-            <div className="filters">
-              {(
-                [
-                  ["all", "Todos"],
-                  ["finished", "Resultados"],
-                  ["upcoming", "Próximos"],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  className={filter === value ? "active" : ""}
-                  onClick={() => setFilter(value)}
-                >
-                  {label}
-                </button>
-              ))}
+            <span className="stat-label">GOLES A FAVOR / CONTRA</span>
+
+            <div className="goal-difference">
+              DG {goalDifference > 0 ? `+${goalDifference}` : goalDifference}
             </div>
           </div>
+        </div>
+      </section>
 
-          <div className="matches">
-            {filteredMatches.map(match => (
-              <MatchCard key={match.id} match={match} />
+      {/* MATCHES */}
+      <section className="calendar-section">
+        <div className="calendar-heading">
+          <div>
+            <span className="section-eyebrow">SIGUE CADA ENCUENTRO</span>
+            <h2>
+              Calendario <span>& resultados</span>
+            </h2>
+            <p>Todos los partidos de Vaqueros Reynosa FC.</p>
+          </div>
+
+          <div className="match-count">
+            <strong>
+              {filteredMatches.length.toString().padStart(2, "0")}
+            </strong>
+            <span>ENCUENTROS</span>
+          </div>
+        </div>
+
+        <div className="filter-bar">
+          <div className="filters">
+            {(
+              [
+                ["all", "Todos"],
+                ["finished", "Resultados"],
+                ["upcoming", "Próximos"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                className={filter === value ? "active" : ""}
+                onClick={() => setFilter(value)}
+              >
+                {label}
+                {filter === value && <span className="filter-indicator" />}
+              </button>
             ))}
-            {filteredMatches.length === 0 && (
-              <div className="empty">No hay partidos para este filtro.</div>
-            )}
           </div>
-        </section>
-      </div>
-    </React.Fragment>
+        </div>
+
+        <div className="matches">
+          {filteredMatches.map(match => (
+            <MatchCard key={match.id} match={match} />
+          ))}
+
+          {filteredMatches.length === 0 && (
+            <div className="empty">
+              <span>NO HAY ENCUENTROS</span>
+              <p>No hay partidos disponibles para este filtro.</p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* FOOTER */}
+      <footer className="club-footer">
+        <img src={getTeamLogo(VAQUEROS_ID)} alt="" />
+        <div>
+          <strong>VAQUEROS REYNOSA FC</strong>
+          <span>EL ORGULLO DE NUESTRA TIERRA</span>
+        </div>
+        <span className="footer-season">2026 / 2027</span>
+      </footer>
+    </main>
   );
 };
 

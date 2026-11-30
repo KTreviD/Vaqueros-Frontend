@@ -52,32 +52,6 @@
     }
   }
 
-  .vr-navbar {
-    padding: 22px 0;
-    transition: all 0.3s ease;
-    background: transparent;
-
-    .navbar-nav .nav-link {
-      color: #fff;
-      font-size: 13px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      transition: color 0.2s;
-
-      &:hover {
-        color: var(--vr-gold);
-      }
-    }
-
-    &.is-sticky {
-      padding: 12px 0;
-      background: rgba(16, 16, 16, 0.97);
-      box-shadow: 0 5px 25px rgba(0, 0, 0, 0.2);
-      backdrop-filter: blur(12px);
-    }
-  }
-
   .vr-brand {
     display: flex;
     flex-direction: column;
@@ -636,15 +610,7 @@
   }
 
   @media (max-width: 991px) {
-    .vr-navbar {
-      background: #101010;
-    }
-
-    .vr-navbar .navbar-collapse {
-      padding: 20px 0;
-    }
-
-    .vr-hero {
+    x .vr-hero {
       min-height: 680px;
       text-align: center;
 
@@ -697,6 +663,420 @@
 
     .vr-hero h1 {
       letter-spacing: -2px;
+    }
+  }
+}
+
+.vaqueros-landing {
+  .vr-matches-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    max-width: 1050px;
+    margin: 0 auto;
+  }
+
+  // PRÓXIMO PARTIDO
+  .vr-next-match {
+    display: block;
+    color: white;
+    text-decoration: none;
+    background:
+      radial-gradient(
+        ellipse at 50% 35%,
+        rgba(213, 170, 84, 0.1),
+        transparent 60%
+      ),
+      #191919;
+    border: 1px solid rgba(213, 170, 84, 0.35);
+    border-radius: 7px;
+    padding: 35px 45px;
+    transition: all 0.3s ease;
+
+    &:hover {
+      color: white;
+      transform: translateY(-5px);
+      border-color: var(--vr-gold);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
+    }
+  }
+
+  .vr-next-match-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+  }
+
+  .vr-next-match-badge {
+    color: var(--vr-gold);
+    border: 1px solid rgba(213, 170, 84, 0.3);
+    padding: 8px 12px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1px;
+
+    i {
+      margin-right: 7px;
+    }
+  }
+
+  .vr-next-match-main {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    align-items: center;
+    gap: 20px;
+    padding: 45px 0 35px;
+  }
+
+  .vr-next-team {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    text-align: center;
+    gap: 12px;
+
+    img {
+      width: 125px;
+      height: 125px;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 15px rgba(0, 0, 0, 0.4));
+    }
+
+    strong {
+      font-size: 16px;
+      font-weight: 850;
+      letter-spacing: 0.5px;
+    }
+
+    small {
+      color: var(--vr-gold);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+  }
+
+  .vr-next-match-center {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    text-align: center;
+    gap: 12px;
+  }
+
+  .vr-next-vs {
+    color: var(--vr-gold);
+    font-size: 48px;
+    line-height: 1;
+    font-weight: 950;
+    letter-spacing: -3px;
+  }
+
+  .vr-next-date {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    strong {
+      font-size: 20px;
+      font-weight: 900;
+    }
+
+    span {
+      color: #999;
+      font-size: 11px;
+    }
+  }
+
+  .vr-next-venue {
+    color: #aaa;
+    font-size: 11px;
+
+    i {
+      color: var(--vr-gold);
+      margin-right: 5px;
+    }
+  }
+
+  // CUENTA REGRESIVA
+  .vr-countdown {
+    border-top: 1px solid #333;
+    padding: 22px 0 0 0;
+    text-align: center;
+  }
+
+  .vr-countdown-heading {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 9px;
+    color: var(--vr-gold);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin-bottom: 18px;
+
+    i {
+      font-size: 17px;
+    }
+  }
+
+  .vr-countdown-items {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+  }
+
+  .vr-countdown-item {
+    display: flex;
+    flex-direction: column;
+    min-width: 85px;
+    gap: 5px;
+
+    strong {
+      font-size: 35px;
+      font-weight: 950;
+      color: white;
+      font-variant-numeric: tabular-nums;
+    }
+
+    span {
+      color: #888;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+    }
+  }
+
+  .vr-next-match-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding-top: 22px;
+
+    > span {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    > span:first-child {
+      color: #888;
+
+      i {
+        color: var(--vr-gold);
+        margin-right: 8px;
+      }
+    }
+
+    .vr-match-cta {
+      color: var(--vr-gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  }
+
+  // ÚLTIMO PARTIDO
+  .vr-last-match {
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr;
+    align-items: center;
+    gap: 20px;
+    background: #151515;
+    border: 1px solid #303030;
+    border-radius: 5px;
+    padding: 20px 28px;
+    color: white;
+    text-decoration: none;
+    transition: all 0.3s ease;
+
+    &:hover {
+      color: white;
+      border-color: #666;
+      background: #1c1c1c;
+      transform: translateY(-3px);
+    }
+  }
+
+  .vr-last-match-label {
+    color: #999;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+
+    span {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #777;
+      margin-right: 7px;
+    }
+  }
+
+  .vr-last-match-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 25px;
+  }
+
+  .vr-last-team {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    img {
+      width: 58px;
+      height: 58px;
+      object-fit: contain;
+    }
+
+    strong {
+      font-size: 11px;
+      font-weight: 800;
+    }
+  }
+
+  .vr-last-score {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 90px;
+
+    strong {
+      font-size: 24px;
+      font-weight: 950;
+      white-space: nowrap;
+    }
+
+    span {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+  }
+
+  .vr-last-match-action {
+    color: var(--vr-gold);
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1px;
+  }
+
+  @media (max-width: 767px) {
+    .vr-next-match {
+      padding: 25px 18px;
+    }
+
+    .vr-next-match-main {
+      gap: 8px;
+      padding: 35px 0 25px;
+    }
+
+    .vr-next-team {
+      img {
+        width: 75px;
+        height: 75px;
+      }
+
+      strong {
+        font-size: 11px;
+      }
+    }
+
+    .vr-next-vs {
+      font-size: 35px;
+    }
+
+    .vr-next-date strong {
+      font-size: 14px;
+    }
+
+    .vr-countdown-items {
+      gap: 5px;
+    }
+
+    .vr-countdown-item {
+      min-width: 0;
+      flex: 1;
+
+      strong {
+        font-size: 27px;
+      }
+
+      span {
+        font-size: 8px;
+        letter-spacing: 0;
+      }
+    }
+
+    .vr-last-match {
+      grid-template-columns: 1fr;
+      text-align: center;
+      padding: 20px 12px;
+    }
+
+    .vr-last-match-label,
+    .vr-last-match-action {
+      justify-content: center;
+    }
+
+    .vr-last-match-content {
+      gap: 10px;
+    }
+
+    .vr-last-team {
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+
+      img {
+        width: 45px;
+        height: 45px;
+      }
+
+      strong {
+        font-size: 9px;
+      }
+    }
+
+    .vr-last-score {
+      min-width: 75px;
+
+      strong {
+        font-size: 21px;
+      }
+    }
+  }
+
+  @media (max-width: 400px) {
+    .vr-next-team img {
+      width: 60px;
+      height: 60px;
+    }
+
+    .vr-next-team strong {
+      font-size: 9px;
+    }
+
+    .vr-next-match-badge {
+      font-size: 8px;
+    }
+
+    .vr-next-match-footer {
+      justify-content: center;
+      text-align: center;
     }
   }
 }
